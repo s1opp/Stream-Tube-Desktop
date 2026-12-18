@@ -114,6 +114,8 @@ pub struct Settings {
     pub blocked_keywords: Vec<String>,
     /// (channel_id, name)
     pub blocked_channels: Vec<(String, String)>,
+    /// (author channel_id or author name, display name) hidden from comments
+    pub blocked_commenters: Vec<(String, String)>,
     /// (video_id, title) hidden from feeds
     pub hidden_videos: Vec<(String, String)>,
     /// draw a × on video cards that hides the video
@@ -288,6 +290,7 @@ impl Default for Settings {
             hide_explore: false,
             blocked_keywords: Vec::new(),
             blocked_channels: Vec::new(),
+            blocked_commenters: Vec::new(),
             hidden_videos: Vec::new(),
             hide_button_on_cards: true,
             history_enabled: true,
@@ -1699,6 +1702,38 @@ pub fn is_blocked_channel(channel_id: &str, s: &Settings) -> bool {
     s.blocked_channels.iter().any(|(id, _)| id == channel_id)
 }
 
+/// Whether this comment should be hidden: its author was blocked from a
+/// comment, its author's channel is blocked, or it matches a blocked keyword.
+pub fn is_blocked_comment(c: &crate::api::types::Comment, s: &Settings) -> bool {
+    let author_key = c.author_id.as_deref().unwrap_or(&c.author);
+    if s.blocked_commenters.iter().any(|(id, _)| id == author_key || id == &c.author) {
+        return true;
+    }
+    if let Some(cid) = &c.author_id {
+        if is_blocked_channel(cid, s) {
+            return true;
+        }
+    }
+    if !s.blocked_keywords.is_empty() {
+        let hay = format!("{} {}", c.author, c.text).to_lowercase();
+        if s.blocked_keywords.iter().any(|k| !k.trim().is_empty() && hay.contains(&k.trim().to_lowercase())) {
+            return true;
+        }
+    }
+    false
+}
+
+/// Block a comment author (by channel id when known, else by name).
+pub fn block_commenter(c: &crate::api::types::Comment) {
+    let key = c.author_id.clone().unwrap_or_else(|| c.author.clone());
+    let name = c.author.clone();
+    update_settings(|s| {
+        if !s.blocked_commenters.iter().any(|(id, _)| *id == key) {
+            s.blocked_commenters.push((key, name));
+        }
+    });
+}
+
 /// Local like state of a video: 1 liked, -1 disliked, 0 none.
 pub fn rating(video_id: &str) -> i8 {
     if crate::incognito::active() {
@@ -1769,6 +1804,20 @@ mod settings_tests {
         assert!(is_blocked_channel("UCa", &s));
         assert!(!is_blocked_channel("UCb", &s));
         assert!(!is_blocked_channel("UCa", &Settings::default()));
+    }
+
+    #[test]
+    fn blocked_commenter_channel_and_keyword_hide_comments() {
+        use crate::api::types::Comment;
+        let c = Comment { author: "@spam".into(), author_id: Some("UCx".into()), text: "buy stuff".into(), ..Default::default() };
+        assert!(!is_blocked_comment(&c, &Settings::default()));
+        let by_author = Settings { blocked_commenters: vec![("UCx".into(), "@spam".into())], ..Settings::default() };
+        assert!(is_blocked_comment(&c, &by_author));
+        let by_channel = Settings { blocked_channels: vec![("UCx".into(), "X".into())], ..Settings::default() };
+        assert!(is_blocked_comment(&c, &by_channel));
+        let by_keyword = Settings { blocked_keywords: vec!["BUY".into()], ..Settings::default() };
+        assert!(is_blocked_comment(&c, &by_keyword));
+        assert!(settings_from_value(serde_json::json!({})).blocked_commenters.is_empty());
     }
 
     #[test]

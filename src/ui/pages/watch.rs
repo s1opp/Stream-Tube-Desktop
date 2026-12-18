@@ -653,7 +653,8 @@ impl WatchPage {
     /// Comments already loaded that mention a timestamp, earliest first.
     fn stamped(&self) -> Vec<(f64, Comment)> {
         let Some(Load::Ready(data)) = &self.comments else { return Vec::new() };
-        let mut v: Vec<(f64, Comment)> = data.comments.iter().filter_map(|c| first_timestamp(&c.text).map(|t| (t, c.clone()))).collect();
+        let s = store::settings_snapshot();
+        let mut v: Vec<(f64, Comment)> = data.comments.iter().filter(|c| !store::is_blocked_comment(c, &s)).filter_map(|c| first_timestamp(&c.text).map(|t| (t, c.clone()))).collect();
         v.sort_by(|a, b| a.0.total_cmp(&b.0));
         v
     }
@@ -1185,6 +1186,9 @@ impl WatchPage {
     /// A reply and, hanging under it, the replies that answer it.
     fn reply_subtree(&mut self, list: &[Comment], parents: &[Option<usize>], i: usize, cx: &mut Context<Self>) -> AnyElement {
         let p = pal(cx);
+        if store::is_blocked_comment(&list[i], &store::settings_snapshot()) {
+            return div().into_any_element();
+        }
         let kids: Vec<usize> = (i + 1..list.len()).filter(|&j| parents[j] == Some(i)).collect();
         let me = self.render_comment_t(&list[i], true, !kids.is_empty(), cx);
         if kids.is_empty() {
@@ -1276,7 +1280,16 @@ impl WatchPage {
                                 d.child(pill(SharedString::from(format!("comment-reply-{}", id)), None, "Reply", cx)
                                     .on_click(cx.listener(move |this, _, window, cx| this.compose_comment(Some(id.clone()), params.clone(), window, cx))))
                             })
-                            .when(c.hearted, |d| d.child(icon("heart").size_4().text_color(rgb(0xff0033)))),
+                            .when(c.hearted, |d| d.child(icon("heart").size_4().text_color(rgb(0xff0033))))
+                            .child({
+                                let comment = c.clone();
+                                pill(SharedString::from(format!("comment-block-{}", c.id)), Some("ban"), "Block", cx)
+                                    .on_click(cx.listener(move |_, _, _, cx| {
+                                        store::block_commenter(&comment);
+                                        toast(cx, translate("Commenter blocked. Manage in Settings \u{2192} Content filters"));
+                                        cx.notify();
+                                    }))
+                            }),
                     )
                     .children(self.comment_editor(Some(&c.id), cx))
                     .when_some(token.filter(|_| !is_reply), |d, tok| {
@@ -1537,7 +1550,8 @@ impl WatchPage {
                 );
             }
         } else {
-            for c in &data.comments {
+            let s = store::settings_snapshot();
+            for c in data.comments.iter().filter(|c| !store::is_blocked_comment(c, &s)) {
                 col = col.child(self.render_comment(c, false, cx));
             }
         }

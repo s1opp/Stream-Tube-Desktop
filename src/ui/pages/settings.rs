@@ -1182,6 +1182,23 @@ impl SettingsPage {
                     })),
             );
         }
+        let mut commenters = div().flex().flex_col();
+        for (id, name) in s.blocked_commenters.iter() {
+            let id2 = id.clone();
+            commenters = commenters.child(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .py_1()
+                    .child(div().text_sm().child(name.clone()))
+                    .child(pill(SharedString::from(format!("unbc-{id}")), None, "Unblock", cx).on_click(move |_, _, cx| {
+                        let i = id2.clone();
+                        store::update_settings(|s| s.blocked_commenters.retain(|(c, _)| *c != i));
+                        cx.refresh_windows();
+                    })),
+            );
+        }
         let mut hidden = div().flex().flex_col();
         for (id, title) in s.hidden_videos.iter() {
             let id2 = id.clone();
@@ -1258,6 +1275,11 @@ impl SettingsPage {
                         cx,
                     ))
                     .child(div().py_2().child(if s.blocked_channels.is_empty() { div().text_xs().text_color(p.text2).child(t("None")).into_any_element() } else { chans.into_any_element() })),
+            )
+            .child(
+                card(cx)
+                    .child(row("Blocked commenters", "Their comments are hidden; block from any comment", div(), cx))
+                    .child(div().py_2().child(if s.blocked_commenters.is_empty() { div().text_xs().text_color(p.text2).child(t("None")).into_any_element() } else { commenters.into_any_element() })),
             )
             .child(
                 card(cx)

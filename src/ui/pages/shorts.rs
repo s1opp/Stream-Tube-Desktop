@@ -590,6 +590,9 @@ impl ShortsPage {
     /// A reply and, hanging under it, the replies that answer it.
     fn reply_subtree(&mut self, list: &[Comment], parents: &[Option<usize>], i: usize, cx: &mut Context<Self>) -> AnyElement {
         let p = pal(cx);
+        if store::is_blocked_comment(&list[i], &store::settings_snapshot()) {
+            return div().into_any_element();
+        }
         let kids: Vec<usize> = (i + 1..list.len()).filter(|&j| parents[j] == Some(i)).collect();
         let me = self.comment_row(&list[i], true, !kids.is_empty(), cx);
         if kids.is_empty() {
@@ -701,6 +704,24 @@ impl ShortsPage {
                                 )
                             })
                             .when(c.hearted, |d| d.child(icon("heart").size_4().text_color(rgb(0xff0033))))
+                            .child({
+                                let comment = c.clone();
+                                div()
+                                    .id(SharedString::from(format!("sh-comment-block-{}", c.id)))
+                                    .px_2()
+                                    .py_1()
+                                    .rounded_full()
+                                    .font_weight(FontWeight::MEDIUM)
+                                    .text_color(p.text)
+                                    .cursor_pointer()
+                                    .hover(move |s| s.bg(p.hover))
+                                    .child(t("Block"))
+                                    .on_click(cx.listener(move |_, _, _, cx| {
+                                        store::block_commenter(&comment);
+                                        toast(cx, t("Commenter blocked. Manage in Settings \u{2192} Content filters"));
+                                        cx.notify();
+                                    }))
+                            })
                             .children(toggle),
                     )
                     .children(self.comment_editor(Some(&c.id), cx)),
@@ -830,7 +851,8 @@ impl ShortsPage {
                 if list.is_empty() {
                     body = body.child(div().text_sm().text_color(p.text2).child(t("No comments yet.")));
                 }
-                for c in &list {
+                let s = store::settings_snapshot();
+                for c in list.iter().filter(|c| !store::is_blocked_comment(c, &s)) {
                     body = body.child(self.comment_row(c, false, false, cx));
                 }
                 if let Some(tok) = more {
