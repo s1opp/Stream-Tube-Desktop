@@ -218,7 +218,7 @@ mod tests {
             }
             write!(stream, "HTTP/1.1 302 Found\r\nLocation: http://{target}/other\r\nContent-Length: 0\r\n\r\n").unwrap();
         });
-        let status = super::tracking_status(&url, &[("Cookie", "test=synthetic")]).unwrap();
+        let (status, _) = super::tracking_status(&url, &[("Cookie", "test=synthetic")]).unwrap();
         assert_eq!(status, 302);
         server.join().unwrap();
         assert_eq!(destination.accept().unwrap_err().kind(), std::io::ErrorKind::WouldBlock);
@@ -250,7 +250,7 @@ pub fn get_text(url: &str) -> Result<String> {
 
 /// Playback tracking URLs carry account data. Do not forward their headers to
 /// redirects, and keep the reporter's network wait bounded.
-pub(super) fn tracking_status(url: &str, headers: &[(&str, &str)]) -> std::result::Result<u16, ureq::Error> {
+pub(super) fn tracking_status(url: &str, headers: &[(&str, &str)]) -> std::result::Result<(u16, Vec<String>), ureq::Error> {
     let mut req = agent().get(url)
         .config()
         .max_redirects(0)
@@ -259,7 +259,15 @@ pub(super) fn tracking_status(url: &str, headers: &[(&str, &str)]) -> std::resul
     for (name, value) in headers {
         req = req.header(*name, *value);
     }
-    req.call().map(|response| response.status().as_u16())
+    req.call().map(|response| {
+        let cookies = response
+            .headers()
+            .get_all("set-cookie")
+            .iter()
+            .filter_map(|v| v.to_str().ok().map(str::to_owned))
+            .collect();
+        (response.status().as_u16(), cookies)
+    })
 }
 
 pub fn get_json(url: &str) -> Result<Value> {
@@ -300,9 +308,28 @@ pub fn post_json_status(url: &str, body: &Value, headers: &[(&str, &str)]) -> Re
     send_json_status(agent().post(url), body, headers)
 }
 
-pub(super) fn post_session_json(url: &str, body: &Value, headers: &[(&str, &str)]) -> Result<(u16, Value)> {
+pub(super) fn post_session_json(
+    url: &str,
+    body: &Value,
+    headers: &[(&str, &str)],
+) -> Result<(u16, Value, Vec<String>)> {
     let request = agent().post(url).config().max_redirects(0).build();
-    send_json_status(request, body, headers)
+    let mut req = request.header("Content-Type", "application/json");
+    for (k, v) in headers {
+        req = req.header(*k, *v);
+    }
+    let mut resp = req.send(serde_json::to_vec(body)?)?;
+    let status = resp.status().as_u16();
+    // Google rotates session cookies (e.g. __Secure-1PSIDTS) through Set-Cookie;
+    // the caller persists them so the stored browser session stays alive.
+    let cookies = resp
+        .headers()
+        .get_all("set-cookie")
+        .iter()
+        .filter_map(|v| v.to_str().ok().map(str::to_owned))
+        .collect();
+    let text = resp.body_mut().with_config().limit(64 * 1024 * 1024).read_to_string()?;
+    Ok((status, serde_json::from_str(&text).unwrap_or(Value::Null), cookies))
 }
 
 fn send_json_status(

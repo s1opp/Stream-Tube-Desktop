@@ -213,6 +213,12 @@ pub struct Settings {
     pub only_youtube_playlists_in_save: bool,
     /// delete the downloaded installer/package after updating
     pub delete_installer_after_update: bool,
+    /// show the playing video on the user's Discord profile (Rich Presence)
+    #[serde(default)]
+    pub discord_presence: bool,
+    /// the user's own Discord Application ID; empty disables presence
+    #[serde(default)]
+    pub discord_app_id: String,
 }
 
 impl Default for Settings {
@@ -307,6 +313,8 @@ impl Default for Settings {
             always_show_tab_bar: false,
             only_youtube_playlists_in_save: false,
             delete_installer_after_update: true,
+            discord_presence: false,
+            discord_app_id: String::new(),
             download_dir: dirs::download_dir()
                 .map(|d| d.join("Stream Tube").to_string_lossy().into_owned())
                 .unwrap_or_default(),

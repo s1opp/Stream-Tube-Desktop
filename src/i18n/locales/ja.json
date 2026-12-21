@@ -983,5 +983,8 @@
   "Keep playing in the mini player after you leave a video page or close its tab. Off: stop playback.": "動画ページを離れたりタブを閉じた後もミニプレーヤーで再生を続けます。オフ：再生を停止します。",
   "No comments yet": "まだコメントはありません",
   "Your browser session expired, so videos you watch don't reach your YouTube history": "ブラウザのセッションの有効期限が切れたため、視聴した動画が YouTube の履歴に記録されません",
-  "{0}: YouTube no longer accepts this browser session, so videos you watch here don't reach your YouTube history. Connect it again": "{0}: YouTube がこのブラウザのセッションを受け付けなくなったため、ここで視聴した動画が YouTube の履歴に記録されません。もう一度接続してください"
+  "{0}: YouTube no longer accepts this browser session, so videos you watch here don't reach your YouTube history. Connect it again": "{0}: YouTube がこのブラウザのセッションを受け付けなくなったため、ここで視聴した動画が YouTube の履歴に記録されません。もう一度接続してください",
+  "Discord Rich Presence": "Discordに表示（Rich Presence）",
+  "Show the playing video on your Discord profile. Needs your own Discord Application ID (create one at discord.com/developers)": "再生中の動画をDiscordのプロフィールに表示します。自分のDiscord Application IDが必要です（discord.com/developersで作成）",
+  "Discord Application ID": "Discord Application ID"
 }

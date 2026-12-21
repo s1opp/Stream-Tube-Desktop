@@ -37,10 +37,14 @@ pub struct Page {
 impl Account {
     /// Read from the account used for writes whenever it is connected.
     pub fn current() -> Option<Self> {
-        web::HistorySession::current()
-            .map(Session::Web)
-            .or_else(|| auth::HistorySession::current().map(Session::Tv))
-            .map(Self)
+        // A refused browser session must not block history sync: fall back to
+        // the TV sign-in until the browser session is connected again.
+        if !web::expired() {
+            if let Some(s) = web::HistorySession::current() {
+                return Some(Self(Session::Web(s)));
+            }
+        }
+        auth::HistorySession::current().map(Session::Tv).map(Self)
     }
 
     pub fn key(&self) -> u64 {

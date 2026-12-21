@@ -76,6 +76,7 @@ impl SettingsPage {
             ("captions_lang", s.captions_lang.clone(), "en", |s, v| s.captions_lang = v),
             ("sb_min", format!("{}", s.sb_min_duration), "0", |s, v| s.sb_min_duration = v.parse().unwrap_or(0.0)),
             ("sb_user_id", s.sb_user_id.clone(), "Paste your private user ID", |s, v| s.sb_user_id = v),
+            ("discord_app_id", s.discord_app_id.clone(), "Discord Application ID", |s, v| s.discord_app_id = v),
         ];
         let mut inputs = Vec::new();
         let mut subs = Vec::new();
@@ -1508,6 +1509,13 @@ impl SettingsPage {
                 row("Updates", &text, btn, cx)
             })
             .child(row("Check for updates at startup", "", switch("upd-auto", s.check_updates, |s, v| s.check_updates = v, cx), cx))
+            .child(row(
+                "Discord Rich Presence",
+                "Show the playing video on your Discord profile. Needs your own Discord Application ID (create one at discord.com/developers)",
+                switch("discord-presence", s.discord_presence, |s, v| s.discord_presence = v, cx),
+                cx,
+            ))
+            .child(row("Discord Application ID", "", text_field(&self.input("discord_app_id"), 320., cx), cx))
             .child(row("Delete downloaded installer after update", "Frees disk space once the update finishes installing", switch("upd-del", s.delete_installer_after_update, |s, v| s.delete_installer_after_update = v, cx), cx))
             .child(row("Releases", "Changelog and downloads on GitHub", pill("upd-page", Some("external-link"), "Open", cx).on_click(|_, _, _| {
                 let _ = open::that(crate::updater::RELEASES_PAGE);

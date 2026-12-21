@@ -243,12 +243,15 @@ impl Watch {
             Ok(http::tracking_status(&url, &headers))
         };
         let response = match send()? {
-            Ok(500..=599) | Err(_) => send()?,
+            Ok((500..=599, _)) | Err(_) => send()?,
             response => response,
         };
         match response {
-            Ok(200..=299) => Ok(()),
-            Ok(status) => Err(anyhow!("HTTP {status}")),
+            Ok((200..=299, set_cookies)) => {
+                super::absorb_cookies(&set_cookies);
+                Ok(())
+            }
+            Ok((status, _)) => Err(anyhow!("HTTP {status}")),
             Err(_) => Err(anyhow!("network request failed")),
         }
     }

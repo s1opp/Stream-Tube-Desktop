@@ -100,6 +100,52 @@ pub fn expired() -> bool {
     EXPIRED.load(std::sync::atomic::Ordering::SeqCst) && has_stored_session()
 }
 
+/// Persists cookies YouTube rotated through `Set-Cookie` response headers.
+/// The stored session is a snapshot taken at sign-in; Google periodically
+/// rotates values such as `__Secure-1PSIDTS` and eventually refuses the old
+/// snapshot, which is what made the history session expire again and again.
+pub fn absorb_cookies(set_cookie_headers: &[String]) {
+    if set_cookie_headers.is_empty() {
+        return;
+    }
+    let mut guard = session().lock();
+    let Some(current) = guard.as_ref() else { return };
+    let mut cookies = current.cookies.clone();
+    let mut changed = false;
+    for header in set_cookie_headers {
+        let Some((pair, attrs)) = header.split_once(';').map(|(a, b)| (a, b)).or(Some((header.as_str(), ""))) else {
+            continue;
+        };
+        let Some((name, value)) = pair.split_once('=') else { continue };
+        let (name, value) = (name.trim(), value.trim());
+        if name.is_empty() {
+            continue;
+        }
+        let deleted = value.is_empty()
+            || attrs.split(';').any(|a| {
+                let a = a.trim().to_ascii_lowercase();
+                a == "max-age=0" || a.starts_with("expires=thu, 01 jan 1970")
+            });
+        if deleted {
+            changed |= cookies.remove(name).is_some();
+        } else if cookies.get(name).map(String::as_str) != Some(value) {
+            cookies.insert(name.to_string(), value.to_string());
+            changed = true;
+        }
+    }
+    if changed && has_login(&cookies) {
+        let updated = Session {
+            cookies,
+            account: current.account.clone(),
+            page_id: current.page_id.clone(),
+            history_key: current.history_key,
+            identity: current.identity.clone(),
+        };
+        save(Some(&updated));
+        *guard = Some(Arc::new(updated));
+    }
+}
+
 /// Whether a signed-in response says YouTube saw no signed-in account.
 pub fn logged_out(response: &Value) -> bool {
     response.pointer("/responseContext/mainAppWebResponseContext/loggedOut").and_then(Value::as_bool) == Some(true)
@@ -244,9 +290,10 @@ fn web_call_with_session(session: &Session, endpoint: &str, mut body: Value) -> 
         ("X-Youtube-Client-Version", cver),
     ];
     add_page_id(&mut headers, session);
-    let (status, v) = http::post_session_json(
+    let (status, v, set_cookies) = http::post_session_json(
         &format!("https://www.youtube.com/youtubei/v1/{endpoint}?prettyPrint=false"), &body, &headers,
     )?;
+    absorb_cookies(&set_cookies);
     if status == 401 || status == 403 {
         return Err(anyhow!("YouTube refused the browser session (HTTP {status}). Connect it again."));
     }
