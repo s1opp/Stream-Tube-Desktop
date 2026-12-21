@@ -14,7 +14,6 @@ mod links;
 mod locale;
 #[cfg(windows)]
 mod media_controls;
-#[cfg(target_os = "linux")]
 mod media_session;
 #[cfg(target_os = "linux")]
 mod mpris;

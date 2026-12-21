@@ -9,7 +9,7 @@ use crate::media_session::{Snapshot, State};
 use gpui_kit::App;
 use serde_json::{Value, json};
 use std::io::{Read, Write};
-use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// Discord rate-limits presence updates; stay well under it.
