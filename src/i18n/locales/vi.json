@@ -983,5 +983,8 @@
   "Keep playing in the mini player after you leave a video page or close its tab. Off: stop playback.": "Tiếp tục phát trong trình phát thu nhỏ sau khi rời trang video hoặc đóng thẻ của nó. Tắt: dừng phát.",
   "No comments yet": "Chưa có bình luận nào",
   "Your browser session expired, so videos you watch don't reach your YouTube history": "Phiên trình duyệt của bạn đã hết hạn nên video bạn xem không được ghi vào lịch sử YouTube",
-  "{0}: YouTube no longer accepts this browser session, so videos you watch here don't reach your YouTube history. Connect it again": "{0}: YouTube không còn chấp nhận phiên trình duyệt này nên video bạn xem ở đây không được ghi vào lịch sử YouTube. Hãy kết nối lại"
+  "{0}: YouTube no longer accepts this browser session, so videos you watch here don't reach your YouTube history. Connect it again": "{0}: YouTube không còn chấp nhận phiên trình duyệt này nên video bạn xem ở đây không được ghi vào lịch sử YouTube. Hãy kết nối lại",
+  "Discord Rich Presence": "Discord Rich Presence",
+  "Show the playing video on your Discord profile. Needs your own Discord Application ID (create one at discord.com/developers)": "Show the playing video on your Discord profile. Needs your own Discord Application ID (create one at discord.com/developers)",
+  "Discord Application ID": "Discord Application ID"
 }

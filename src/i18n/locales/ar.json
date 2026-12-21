@@ -983,5 +983,8 @@
   "Keep playing in the mini player after you leave a video page or close its tab. Off: stop playback.": "متابعة التشغيل في المشغّل المصغّر بعد مغادرة صفحة الفيديو أو إغلاق علامة تبويبه. إيقاف: إيقاف التشغيل.",
   "No comments yet": "لا توجد تعليقات بعد",
   "Your browser session expired, so videos you watch don't reach your YouTube history": "انتهت صلاحية جلسة المتصفح، لذا لا تصل الفيديوهات التي تشاهدها إلى سجل YouTube",
-  "{0}: YouTube no longer accepts this browser session, so videos you watch here don't reach your YouTube history. Connect it again": "{0}: لم يعد YouTube يقبل جلسة المتصفح هذه، لذا لا تصل الفيديوهات التي تشاهدها هنا إلى سجل YouTube. اربطها مجدداً"
+  "{0}: YouTube no longer accepts this browser session, so videos you watch here don't reach your YouTube history. Connect it again": "{0}: لم يعد YouTube يقبل جلسة المتصفح هذه، لذا لا تصل الفيديوهات التي تشاهدها هنا إلى سجل YouTube. اربطها مجدداً",
+  "Discord Rich Presence": "Discord Rich Presence",
+  "Show the playing video on your Discord profile. Needs your own Discord Application ID (create one at discord.com/developers)": "Show the playing video on your Discord profile. Needs your own Discord Application ID (create one at discord.com/developers)",
+  "Discord Application ID": "Discord Application ID"
 }

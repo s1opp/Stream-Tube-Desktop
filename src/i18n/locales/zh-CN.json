@@ -983,5 +983,8 @@
   "Keep playing in the mini player after you leave a video page or close its tab. Off: stop playback.": "离开视频页面或关闭其标签页后继续在迷你播放器中播放。关闭：停止播放。",
   "No comments yet": "还没有评论",
   "Your browser session expired, so videos you watch don't reach your YouTube history": "浏览器会话已过期，你观看的视频不会记入 YouTube 观看记录",
-  "{0}: YouTube no longer accepts this browser session, so videos you watch here don't reach your YouTube history. Connect it again": "{0}：YouTube 不再接受此浏览器会话，在这里观看的视频不会记入 YouTube 观看记录。请重新连接"
+  "{0}: YouTube no longer accepts this browser session, so videos you watch here don't reach your YouTube history. Connect it again": "{0}：YouTube 不再接受此浏览器会话，在这里观看的视频不会记入 YouTube 观看记录。请重新连接",
+  "Discord Rich Presence": "Discord Rich Presence",
+  "Show the playing video on your Discord profile. Needs your own Discord Application ID (create one at discord.com/developers)": "Show the playing video on your Discord profile. Needs your own Discord Application ID (create one at discord.com/developers)",
+  "Discord Application ID": "Discord Application ID"
 }
