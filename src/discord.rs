@@ -1,4 +1,4 @@
-//! Discord Rich Presence over the local Discord IPC pipe.
+//! Discord Rich Presence over the local Discord IPC pipe (named pipe on Windows).
 //!
 //! Shows the playing video (title, channel, elapsed/remaining time and a
 //! "Watch on YouTube" button) on the user's Discord profile. Off unless the
